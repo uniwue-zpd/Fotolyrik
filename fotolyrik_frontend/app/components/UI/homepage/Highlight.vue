@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const {data: highlight} = await usePhotopoem().getHighlight();
+import type { PhotoPoemDTO } from "~/utils/types";
+
+defineProps<{ highlight: PhotoPoemDTO }>();
 </script>
 
 <template>

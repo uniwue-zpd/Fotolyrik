@@ -12,19 +12,30 @@ const topics = computed(() => keywords.value?.slice(0, 20));
 import { ref } from 'vue';
 import "maplibre-gl/dist/maplibre-gl.css"
 import Highlight from "~/components/UI/homepage/Highlight.vue";
+import { AccessLevel } from "~/utils/types";
 
-const images = ref([
-    'k-1.jpg',
-    'k-2.jpg',
-    'k-3.jpg',
-    'k-4.jpg',
-    'k-5.jpg',
-    'k-6.jpg',
-    'k-7.jpg',
-    'k-8.jpg',
-    'k-9.jpg',
-    'k-10.jpg'
-]);
+const { data: homepageSelections, error: selectionError } = await useAsyncData("homepage-selections", async () => {
+  const selections = await usePhotopoemSelection().fetchAll();
+  const highlights = selections.filter(selection => selection.type === "HIGHLIGHT");
+  if (highlights.length > 1) throw new Error("Multiple highlights are configured");
+  const photopoems = await Promise.all(selections.map(selection => usePhotopoem().fetchById(selection.photopoemId)));
+  const highlightIndex = selections.findIndex(selection => selection.type === "HIGHLIGHT");
+  const carousel = selections.flatMap((selection, index) => {
+    if (selection.type !== "CAROUSEL") return [];
+    const photopoem = photopoems[index];
+    if (!photopoem || photopoem.imagesVisible !== AccessLevel.PUBLIC || !photopoem.images?.length) {
+      throw new Error(`Carousel photopoem ${selection.photopoemId} has no public image`);
+    }
+    return [photopoem];
+  });
+  return { highlight: highlightIndex < 0 ? null : photopoems[highlightIndex] ?? null, carousel };
+});
+
+const brokenImages = ref<number[]>([]);
+function onImageError(id: number) {
+  console.error(`Das Bild für Fotogedicht ${id} konnte nicht geladen werden.`);
+  brokenImages.value.push(id);
+}
 
 const topicResponsiveOptions = [
   { breakpoint: '1024px', numVisible: 3, numScroll: 1 },
@@ -58,17 +69,24 @@ const responsiveOptions = ref([
 
 <template>
   <div class="flex flex-col gap-5">
-   <!--
-    <div class="carousel bg-gray-accent md:p-5">
-      <Carousel :value="images" :numVisible="3" :numScroll="1" :responsiveOptions="responsiveOptions" circular :autoplayInterval="3000">
+    <p v-if="selectionError" class="roboto-plain px-6 text-error">
+      Highlight und Karussell konnten nicht geladen werden.
+    </p>
+    <div v-if="homepageSelections?.carousel.length" class="carousel bg-gray-accent md:p-5">
+      <Carousel :value="homepageSelections.carousel" :numVisible="3" :numScroll="1" :responsiveOptions="responsiveOptions" circular :autoplayInterval="3000">
         <template #item="{ data }">
           <div class="p-4">
-            <img :src="data" alt="image in carousel" class="w-full" />
+            <NuxtLink :to="`/photopoems/${data.id}`" class="flex flex-col gap-2">
+              <img v-if="!brokenImages.includes(data.id)" :src="`/api/files/${data.images[0].id}/content`"
+                   :alt="data.title || data.altTitle || 'Fotogedicht'" class="w-full"
+                   @error="onImageError(data.id)" />
+              <span v-else class="roboto-plain">Das Bild konnte nicht geladen werden.</span>
+              <span class="outfit-headline font-bold text-primary">{{ data.title || data.altTitle || 'Ohne Titel' }}</span>
+            </NuxtLink>
           </div>
         </template>
       </Carousel>
     </div>
-    -->
     <div class="intro py-10 px-6 md:px-15">
       <h1 class="text-3xl outfit-headline font-bold text-primary">
         Fotolyrik in illustrierten Zeitschriften zwischen 1895 und 1945
@@ -116,7 +134,7 @@ const responsiveOptions = ref([
     <div class="py-8 px-6 md:px-15">
       <h1 class="text-3xl outfit-headline font-bold text-primary">Sammlung</h1>
     </div>
-    <Highlight/>
+    <Highlight v-if="homepageSelections?.highlight" :highlight="homepageSelections.highlight" />
     <div class="title py-8 pt-7 px-6 md:px-15">
       <h2 class="text-3xl averia-layout italic font-bold text-primary">Fotolyrik in Zahlen</h2>
     </div>

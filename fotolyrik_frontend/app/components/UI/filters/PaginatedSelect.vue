@@ -7,6 +7,7 @@ const props = withDefaults(defineProps<{
   sort: string;
   id: string;
   placeholder: string;
+  modelLabel?: string;
 }>(), {
   pageSize: 10,
 });
@@ -81,7 +82,7 @@ watch(model, (value) => {
   if (value == null) selectedLabel.value = '';
   else {
     const selected = options.value.find((item) => item.value === value);
-    if (selected) selectedLabel.value = selected.label;
+    selectedLabel.value = selected?.label ?? '';
   }
 });
 
@@ -115,7 +116,7 @@ onUnmounted(() => {
     class="w-full"
     @update:model-value="updateSelection"
   >
-    <span v-if="model != null">{{ selectedLabel }}</span>
+    <span v-if="model != null">{{ modelLabel || selectedLabel || placeholder }}</span>
     <span v-else>{{ placeholder }}</span>
   </USelectMenu>
 </template>

@@ -185,6 +185,7 @@ public class PhotopoemService {
         if (hasText(c.copyrightStatusText())) spec = spec.and(PhotopoemSpecification.hasCopyrightStatusText(c.copyrightStatusText()));
         if (c.languageId() != null) spec = spec.and(PhotopoemSpecification.hasLanguageId(c.languageId()));
         if (hasText(c.language())) spec = spec.and(PhotopoemSpecification.hasLanguage(c.language()));
+        if (c.imageAccessLevel() != null) spec = spec.and(PhotopoemSpecification.hasImageAccessLevel(c.imageAccessLevel()));
         return spec;
     }
 

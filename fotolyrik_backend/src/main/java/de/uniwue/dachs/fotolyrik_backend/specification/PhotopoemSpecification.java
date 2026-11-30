@@ -1,6 +1,7 @@
 package de.uniwue.dachs.fotolyrik_backend.specification;
 
 import de.uniwue.dachs.fotolyrik_backend.model.*;
+import de.uniwue.dachs.fotolyrik_backend.utils.enums.AccessLevel;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import org.springframework.data.jpa.domain.Specification;
@@ -225,5 +226,10 @@ public class PhotopoemSpecification {
                     criteriaBuilder.like(criteriaBuilder.lower(languages.get("isoDesignation")), pattern)
             );
         };
+    }
+
+    public static Specification<Photopoem> hasImageAccessLevel(AccessLevel accessLevel) {
+        return (root, query, criteriaBuilder) ->
+                criteriaBuilder.equal(root.get("imagesVisible"), accessLevel);
     }
 }

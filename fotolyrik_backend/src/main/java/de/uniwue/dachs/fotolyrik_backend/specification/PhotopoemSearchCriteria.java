@@ -3,6 +3,8 @@ package de.uniwue.dachs.fotolyrik_backend.specification;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+import de.uniwue.dachs.fotolyrik_backend.utils.enums.AccessLevel;
+
 /**
  * Bundles all optional search and filter criteria for photopoems.
  * Each non-null (and, for strings, non-empty) value is applied as an AND-condition.
@@ -38,7 +40,8 @@ public record PhotopoemSearchCriteria(
         Long copyrightStatusTextId,
         String copyrightStatusText,
         Long languageId,
-        String language
+        String language,
+        AccessLevel imageAccessLevel
 ) {
     /**
      * @return {@code true} if no criterion is set
@@ -51,7 +54,7 @@ public record PhotopoemSearchCriteria(
                 participantId, participant, otherContributorId, otherContributor,
                 themeId, theme, imageMotifId, imageMotif,
                 copyrightStatusImageId, copyrightStatusImage,
-                copyrightStatusTextId, copyrightStatusText, languageId, language
+                copyrightStatusTextId, copyrightStatusText, languageId, language, imageAccessLevel
         ).filter(Objects::nonNull).allMatch(v -> v instanceof String s && s.isEmpty());
     }
 }

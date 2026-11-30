@@ -7,6 +7,8 @@ import de.uniwue.dachs.fotolyrik_backend.model.FullText;
 import de.uniwue.dachs.fotolyrik_backend.service.FullTextService;
 import de.uniwue.dachs.fotolyrik_backend.service.PhotopoemService;
 import de.uniwue.dachs.fotolyrik_backend.specification.PhotopoemSearchCriteria;
+import de.uniwue.dachs.fotolyrik_backend.utils.enums.AccessLevel;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -63,7 +65,8 @@ public class PhotopoemController {
             @RequestParam(required = false, value = "copyright-status-text-id") Long copyrightStatusTextId,
             @RequestParam(required = false, value = "copyright-status-text") String copyrightStatusText,
             @RequestParam(required = false, value = "language-id") Long languageId,
-            @RequestParam(required = false) String language
+            @RequestParam(required = false) String language,
+            @RequestParam(required = false) AccessLevel imagesVisible
     ) {
         PhotopoemSearchCriteria criteria = new PhotopoemSearchCriteria(
                 title, subtitle, altTitle, series, volume, issue, publicationDate,
@@ -72,7 +75,7 @@ public class PhotopoemController {
                 participantId, participant, otherContributorId, otherContributor,
                 themeId, theme, imageMotifId, imageMotif,
                 copyrightStatusImageId, copyrightStatusImage,
-                copyrightStatusTextId, copyrightStatusText, languageId, language
+                copyrightStatusTextId, copyrightStatusText, languageId, language, imagesVisible
         );
         return ResponseEntity.ok(photopoemService.searchPaginated(criteria, pageable));
     }
@@ -114,7 +117,8 @@ public class PhotopoemController {
             @RequestParam(required = false, value = "copyright-status-text-id") Long copyrightStatusTextId,
             @RequestParam(required = false, value = "copyright-status-text") String copyrightStatusText,
             @RequestParam(required = false, value = "language-id") Long languageId,
-            @RequestParam(required = false) String language
+            @RequestParam(required = false) String language,
+            @RequestParam(required = false) AccessLevel imagesVisible
     ) {
         PhotopoemSearchCriteria criteria = new PhotopoemSearchCriteria(
                 title, subtitle, altTitle, series, volume, issue, publicationDate,
@@ -123,7 +127,7 @@ public class PhotopoemController {
                 participantId, participant, otherContributorId, otherContributor,
                 themeId, theme, imageMotifId, imageMotif,
                 copyrightStatusImageId, copyrightStatusImage,
-                copyrightStatusTextId, copyrightStatusText, languageId, language
+                copyrightStatusTextId, copyrightStatusText, languageId, language, imagesVisible
         );
         if (criteria.isEmpty()) return ResponseEntity.badRequest().build();
         return ResponseEntity.ok(photopoemService.searchFlat(criteria, sort));

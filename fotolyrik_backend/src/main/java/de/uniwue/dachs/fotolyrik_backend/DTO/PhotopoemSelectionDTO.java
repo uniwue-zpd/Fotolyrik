@@ -10,4 +10,5 @@ import lombok.Setter;
 public class PhotopoemSelectionDTO extends BaseEntity {
     private Long photopoemId;
     private PhotopoemSelectionType type;
+    private Integer carouselPosition;
 }

@@ -19,4 +19,7 @@ public class PhotopoemSelection extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "selection_type", nullable = false)
     private PhotopoemSelectionType type;
+
+    @Column(name = "carousel_position")
+    private Integer carouselPosition;
 }

@@ -1,6 +1,7 @@
 package de.uniwue.dachs.fotolyrik_backend.controller;
 
 import de.uniwue.dachs.fotolyrik_backend.DTO.PhotopoemSelectionDTO;
+import de.uniwue.dachs.fotolyrik_backend.DTO.PhotopoemSelectionConfigurationRequest;
 import de.uniwue.dachs.fotolyrik_backend.DTO.PhotopoemSelectionRequest;
 import de.uniwue.dachs.fotolyrik_backend.model.PhotopoemSelectionType;
 import de.uniwue.dachs.fotolyrik_backend.service.PhotopoemSelectionService;
@@ -49,6 +50,11 @@ public class PhotopoemSelectionController {
     @PostMapping
     public ResponseEntity<PhotopoemSelectionDTO> createPhotopoemSelection(@RequestBody PhotopoemSelectionRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(photopoemSelectionService.createPhotopoemSelection(request));
+    }
+
+    @PutMapping("/configuration")
+    public List<PhotopoemSelectionDTO> updateConfiguration(@RequestBody PhotopoemSelectionConfigurationRequest request) {
+        return photopoemSelectionService.updateConfiguration(request);
     }
 
     @PutMapping("/{id}")

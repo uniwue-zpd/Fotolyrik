@@ -173,6 +173,19 @@ export interface PhotoPoemPreviewDTO {
     images?: FileDTO[] | [];
     imagesVisible?: AccessLevel;
 }
+
+export interface PhotopoemSelectionDTO {
+    id: number;
+    photopoemId: number;
+    type: "HIGHLIGHT" | "CAROUSEL";
+    carouselPosition: number | null;
+}
+
+export interface PhotopoemSelectionConfigurationRequest {
+    highlightId: number;
+    carouselIds: number[];
+    expectedSelections: PhotopoemSelectionDTO[];
+}
 enum DepictedRole {
     DEPICTED = "DEPICTED"
 }
@@ -424,4 +437,5 @@ export interface PhotopoemPageable extends Pageable {
     'copyright-status-text'?: string;
     'language-id'?: number;
     language?: string;
+    imagesVisible?: AccessLevel;
 }

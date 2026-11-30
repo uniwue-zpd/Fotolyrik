@@ -1,6 +1,8 @@
 package de.uniwue.dachs.fotolyrik_backend.service;
 
 import de.uniwue.dachs.fotolyrik_backend.DTO.PhotopoemSelectionDTO;
+import de.uniwue.dachs.fotolyrik_backend.DTO.PhotopoemSelectionConfigurationRequest;
+import de.uniwue.dachs.fotolyrik_backend.DTO.PhotopoemSelectionConfigurationRequest.SelectionSnapshot;
 import de.uniwue.dachs.fotolyrik_backend.DTO.PhotopoemSelectionRequest;
 import de.uniwue.dachs.fotolyrik_backend.model.Photopoem;
 import de.uniwue.dachs.fotolyrik_backend.model.PhotopoemSelection;
@@ -15,8 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class PhotopoemSelectionService {
@@ -33,7 +40,7 @@ public class PhotopoemSelectionService {
     }
 
     /**
-     * GET all photopoem selections ordered by ID.
+     * GET all photopoem selections in carousel order, with legacy records ordered by ID.
      * @return a {@link List} of {@link PhotopoemSelectionDTO} objects
      */
     @Transactional(readOnly = true)
@@ -41,11 +48,11 @@ public class PhotopoemSelectionService {
         return photopoemSelectionRepository.findAll()
                 .stream()
                 .map(photopoemSelectionMapper::PhotopoemSelectionToPhotopoemSelectionDTO)
-                .sorted(Comparator.comparing(PhotopoemSelectionDTO::getId)).toList();
+                .sorted(selectionOrder()).toList();
     }
 
     /**
-     * GET photopoem selections of the given type ordered by ID.
+     * GET photopoem selections of the given type in carousel order, with legacy records ordered by ID.
      * @param type the selection type to find
      * @return a {@link List} of matching {@link PhotopoemSelectionDTO} objects
      */
@@ -54,7 +61,7 @@ public class PhotopoemSelectionService {
         return photopoemSelectionRepository.findAllByTypeOrderByIdAsc(type)
                 .stream()
                 .map(photopoemSelectionMapper::PhotopoemSelectionToPhotopoemSelectionDTO)
-                .toList();
+                .sorted(selectionOrder()).toList();
     }
 
     /**
@@ -76,14 +83,19 @@ public class PhotopoemSelectionService {
      */
     @Transactional
     public PhotopoemSelectionDTO createPhotopoemSelection(PhotopoemSelectionRequest request) {
+        
         validatePhotopoemSelectionRequest(request);
         Photopoem photopoem = findEligiblePhotopoemForSelection(request);
         if (photopoemSelectionRepository.existsByPhotopoem_Id(photopoem.getId())) {
             throw duplicatePhotopoemSelection();
         }
+        ensureSingleHighlight(request.type(), null);
         PhotopoemSelection selection = new PhotopoemSelection();
         selection.setPhotopoem(photopoem);
         selection.setType(request.type());
+        if (request.type() == PhotopoemSelectionType.CAROUSEL) {
+            selection.setCarouselPosition(nextCarouselPosition());
+        }
         PhotopoemSelection savedSelection = photopoemSelectionRepository.save(selection);
         return photopoemSelectionMapper.PhotopoemSelectionToPhotopoemSelectionDTO(savedSelection);
     }
@@ -97,12 +109,18 @@ public class PhotopoemSelectionService {
      */
     @Transactional
     public PhotopoemSelectionDTO updatePhotopoemSelection(Long id, PhotopoemSelectionRequest request) {
+        
         validatePhotopoemSelectionRequest(request);
         return photopoemSelectionRepository.findByIdForUpdate(id)
                 .map(selection -> {
                     Photopoem photopoem = findEligiblePhotopoemForSelection(request);
                     if (photopoemSelectionRepository.existsByPhotopoem_IdAndIdNot(photopoem.getId(), id)) {
                         throw duplicatePhotopoemSelection();
+                    }
+                    ensureSingleHighlight(request.type(), id);
+                    if (selection.getType() != request.type()) {
+                        selection.setCarouselPosition(request.type() == PhotopoemSelectionType.CAROUSEL
+                                ? nextCarouselPosition() : null);
                     }
                     selection.setPhotopoem(photopoem);
                     selection.setType(request.type());
@@ -119,9 +137,77 @@ public class PhotopoemSelectionService {
      */
     @Transactional
     public void deletePhotopoemSelection(Long id) {
+        
         PhotopoemSelection selection = photopoemSelectionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> photopoemSelectionNotFound(id));
         photopoemSelectionRepository.delete(selection);
+    }
+
+    @Transactional
+    public List<PhotopoemSelectionDTO> updateConfiguration(PhotopoemSelectionConfigurationRequest request) {
+        
+        if (request == null || request.carouselIds() == null || request.expectedSelections() == null
+                || request.highlightId() == null || request.highlightId() <= 0
+                || request.expectedSelections().stream().anyMatch(Objects::isNull)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A highlight, carousel IDs and selection snapshot are required");
+        }
+        List<PhotopoemSelection> current = photopoemSelectionRepository.findAll();
+        Set<Long> selectedIds = new HashSet<>();
+        selectedIds.add(request.highlightId());
+        Map<Long, Photopoem> photopoems = new HashMap<>();
+        photopoems.put(request.highlightId(), findEligiblePhotopoemForSelection(
+                new PhotopoemSelectionRequest(request.highlightId(), PhotopoemSelectionType.HIGHLIGHT)));
+        for (Long id : request.carouselIds()) {
+            if (id == null || id <= 0 || !selectedIds.add(id)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selections must contain distinct positive photopoem IDs");
+            }
+            photopoems.put(id, findEligiblePhotopoemForSelection(
+                    new PhotopoemSelectionRequest(id, PhotopoemSelectionType.CAROUSEL)));
+        }
+        Map<Long, PhotopoemSelection> existing = new HashMap<>();
+        for (PhotopoemSelection selection : current) {
+            Long id = selection.getPhotopoem().getId();
+            if (selectedIds.contains(id)) {
+                existing.put(id, selection);
+            } else {
+                photopoemSelectionRepository.delete(selection);
+            }
+        }
+        photopoemSelectionRepository.flush();
+        saveConfigurationSelection(existing, photopoems, request.highlightId(), PhotopoemSelectionType.HIGHLIGHT, null);
+        for (int i = 0; i < request.carouselIds().size(); i++) {
+            saveConfigurationSelection(existing, photopoems, request.carouselIds().get(i), PhotopoemSelectionType.CAROUSEL, i);
+        }
+        photopoemSelectionRepository.flush();
+        return getAllPhotopoemSelections();
+    }
+
+    private void saveConfigurationSelection(Map<Long, PhotopoemSelection> existing, Map<Long, Photopoem> photopoems,
+            Long id, PhotopoemSelectionType type, Integer position) {
+        PhotopoemSelection selection = existing.getOrDefault(id, new PhotopoemSelection());
+        selection.setPhotopoem(photopoems.get(id));
+        selection.setType(type);
+        selection.setCarouselPosition(position);
+        photopoemSelectionRepository.save(selection);
+    }
+
+    private Comparator<PhotopoemSelectionDTO> selectionOrder() {
+        return Comparator.comparing(PhotopoemSelectionDTO::getCarouselPosition,
+                Comparator.nullsFirst(Comparator.naturalOrder())).thenComparing(PhotopoemSelectionDTO::getId);
+    }
+
+    private int nextCarouselPosition() {
+        return photopoemSelectionRepository.findAllByTypeOrderByIdAsc(PhotopoemSelectionType.CAROUSEL).stream()
+                .map(PhotopoemSelection::getCarouselPosition).filter(Objects::nonNull)
+                .max(Integer::compareTo).map(position -> position + 1).orElse(0);
+    }
+
+    private void ensureSingleHighlight(PhotopoemSelectionType type, Long exceptId) {
+        if (type == PhotopoemSelectionType.HIGHLIGHT
+                && photopoemSelectionRepository.findAllByTypeOrderByIdAsc(type).stream()
+                .anyMatch(selection -> !Objects.equals(selection.getId(), exceptId))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A highlight is already selected");
+        }
     }
 
     /**

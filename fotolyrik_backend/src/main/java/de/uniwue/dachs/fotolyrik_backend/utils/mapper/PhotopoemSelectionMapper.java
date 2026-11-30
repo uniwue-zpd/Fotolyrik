@@ -11,6 +11,7 @@ public class PhotopoemSelectionMapper {
         photopoemSelectionDTO.setId(selection.getId());
         photopoemSelectionDTO.setPhotopoemId(selection.getPhotopoem().getId());
         photopoemSelectionDTO.setType(selection.getType());
+        photopoemSelectionDTO.setCarouselPosition(selection.getCarouselPosition());
         return photopoemSelectionDTO;
     }
 }
