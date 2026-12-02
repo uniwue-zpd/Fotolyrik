@@ -36,35 +36,6 @@ function onImageError(id: number) {
   console.error(`Das Bild für Fotogedicht ${id} konnte nicht geladen werden.`);
   brokenImages.value.push(id);
 }
-
-const topicResponsiveOptions = [
-  { breakpoint: '1024px', numVisible: 3, numScroll: 1 },
-  { breakpoint: '768px', numVisible: 2, numScroll: 1 },
-  { breakpoint: '480px', numVisible: 1, numScroll: 1 }
-];
-
-const responsiveOptions = ref([
-  {
-    breakpoint: '1400px',
-    numVisible: 2,
-    numScroll: 1
-  },
-  {
-    breakpoint: '1199px',
-    numVisible: 3,
-    numScroll: 1
-  },
-  {
-    breakpoint: '767px',
-    numVisible: 2,
-    numScroll: 1
-  },
-  {
-    breakpoint: '575px',
-    numVisible: 1,
-    numScroll: 1
-  }
-]);
 </script>
 
 <template>
@@ -72,20 +43,17 @@ const responsiveOptions = ref([
     <p v-if="selectionError" class="roboto-plain px-6 text-error">
       Highlight und Karussell konnten nicht geladen werden.
     </p>
-    <div v-if="homepageSelections?.carousel.length" class="carousel bg-gray-accent md:p-5">
-      <Carousel :value="homepageSelections.carousel" :numVisible="3" :numScroll="1" :responsiveOptions="responsiveOptions" circular :autoplayInterval="3000">
-        <template #item="{ data }">
-          <div class="p-4">
-            <NuxtLink :to="`/photopoems/${data.id}`" class="flex flex-col gap-2">
-              <img v-if="!brokenImages.includes(data.id)" :src="`/api/files/${data.images[0].id}/content`"
-                   :alt="data.title || data.altTitle || 'Fotogedicht'" class="w-full"
-                   @error="onImageError(data.id)" />
-              <span v-else class="roboto-plain">Das Bild konnte nicht geladen werden.</span>
-              <span class="outfit-headline font-bold text-primary">{{ data.title || data.altTitle || 'Ohne Titel' }}</span>
-            </NuxtLink>
-          </div>
-        </template>
-      </Carousel>
+    <div v-if="homepageSelections?.carousel.length" class="bg-gray-accent md:p-5 max-xl:mx-15">
+      <UCarousel v-slot="{ item }" :items="homepageSelections.carousel"
+        :ui="{ item: 'basis-full sm:basis-1/2 lg:basis-1/3' }" class="w-full" :autoplay="{ delay: 3000 }" arrows>
+        <NuxtLink :to="`/photopoems/${item.id}`" class="flex flex-col gap-2 p-4 h-full">
+          <img v-if="!brokenImages.includes(item.id) && item.images" :src="`/api/files/${item.images[0]?.id}/content`"
+            :alt="item.title || item.altTitle || 'Fotogedicht'" class="w-full rounded-lg object-cover"
+            @error="onImageError(item.id)" />
+          <span v-else class="roboto-plain text-gray-500">Das Bild konnte nicht geladen werden.</span>
+          <span class="outfit-headline font-bold text-primary">{{ item.title || item.altTitle || 'Ohne Titel' }}</span>
+        </NuxtLink>
+      </UCarousel>
     </div>
     <div class="intro py-10 px-6 md:px-15">
       <h1 class="text-3xl outfit-headline font-bold text-primary">
@@ -166,22 +134,20 @@ const responsiveOptions = ref([
     </div>
     <div class="topics bg-gray-accent p-5">
       <div class="flex flex-col gap-2">
-        <Carousel :value="topics" :numVisible="4" :numScroll="1" :responsiveOptions="topicResponsiveOptions" circular :autoplayInterval="3000">
-          <template #item="{ data }">
-            <div class="p-2 h-full">
-              <NuxtLink :to="`/keywords/${data.id}`" :title="data.value"
-                class="group flex flex-col items-center justify-center gap-3 h-full rounded-md bg-default px-3 py-5 shadow-sm hover:shadow-md transition-shadow">
-                <Icon name="i-material-symbols-bookmark-outline"
-                  class="text-4xl md:text-5xl text-primary transition-transform group-hover:-translate-y-0.5" />
-                <p class="w-full truncate text-center outfit-headline font-semibold text-primary group-hover:underline">
-                  {{ data.value }}
-                </p>
-              </NuxtLink>
-            </div>
-          </template>
-        </Carousel>
+        <UCarousel v-slot="{ item }" :items="topics" :ui="{ item: 'basis-full sm:basis-1/2 lg:basis-1/4' }" arrows
+          class="w-full" :autoplay="{ delay: 3000 }">
+          <NuxtLink :to="`/keywords/${item.id}`" :title="item.value"
+            class="group flex flex-col items-center justify-center gap-3 h-full rounded-md bg-default px-3 py-5 shadow-sm hover:shadow-md transition-shadow p-2">
+            <Icon name="i-material-symbols-bookmark-outline"
+              class="text-4xl md:text-5xl text-primary transition-transform group-hover:-translate-y-0.5" />
+            <p class="w-full truncate text-center outfit-headline font-semibold text-primary group-hover:underline">
+              {{ item.value }}
+            </p>
+          </NuxtLink>
+        </UCarousel>
         <div class="flex flex-row justify-center">
-          <NuxtLink to="/keywords" class="inline-block px-8 py-2 outfit-headline font-semibold text-[#F04E30] bg-white p-1">
+          <NuxtLink to="/keywords"
+            class="inline-block px-8 py-2 outfit-headline font-semibold text-[#F04E30] bg-white p-1">
             alle Themen
           </NuxtLink>
         </div>
@@ -189,15 +155,3 @@ const responsiveOptions = ref([
     </div>
   </div>
 </template>
-
-<style>
-
-.p-carousel {
-  --p-carousel-indicator-width: 12px;
-  --p-carousel-indicator-height: 12px;
-  --p-carousel-indicator-list-gap: 5px;
-  --p-carousel-indicator-border-radius: 0%;
-  --p-carousel-indicator-background: #FFFFFF;
-  --p-carousel-indicator-active-background: #F04E30;
-}
-</style>
