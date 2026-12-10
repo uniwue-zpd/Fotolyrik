@@ -1,3 +1,5 @@
+import type {Page, PhotopoemPageable} from "~/utils/types";
+
 export const useFullText = () => {
     function fetchAll() {
         return $fetch<FullTextDTO[]>('/api/fulltexts');
@@ -32,12 +34,26 @@ export const useFullText = () => {
         return $fetch<FullTextSearchResult[]>(`/api/fulltexts/search?query=${encodeURIComponent(query)}`);
     }
 
+    /** Removes undefined, null and empty-string values so they are not sent as query parameters. */
+    function cleanQuery(params: Record<string, any>) {
+        return Object.fromEntries(
+            Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '')
+        );
+    }
+    /** Paginated view: page of  FullText DTOs. All filters are optional. */
+    function fetchPaginated(params: FullTextPageable) {
+        return $fetch<Page<FullTextDTO>>('/api/fulltexts', {
+            query: { ...cleanQuery(params), view: 'paginated' }
+        });
+    }
+
     return {
         fetchAll,
         fetchById,
         create,
         update,
         deleteById,
-        searchFullTexts
+        searchFullTexts,
+        fetchPaginated
     };
 };

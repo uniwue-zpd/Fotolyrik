@@ -43,6 +43,9 @@ export interface FullTextSearchResult {
     photopoemTitle: string;
     queryResult: string;
 }
+export interface FullTextPageable extends Pageable {
+    keyword?: string;
+}
 
 export interface GeneralSearchResult {
     id: number;

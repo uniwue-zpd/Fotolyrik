@@ -3,6 +3,8 @@ package de.uniwue.dachs.fotolyrik_backend.controller;
 import de.uniwue.dachs.fotolyrik_backend.DTO.FullTextDTO;
 import de.uniwue.dachs.fotolyrik_backend.DTO.FullTextSearchResult;
 import de.uniwue.dachs.fotolyrik_backend.service.FullTextService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,8 +20,11 @@ public class FullTextController {
     }
 
     @GetMapping
-    public ResponseEntity<List<FullTextDTO>> getFullTexts() {
-        List<FullTextDTO> fullTexts = fullTextService.getAllFullTexts();
+    public ResponseEntity<Page<FullTextDTO>> getPaginatedFullTexts(
+            Pageable pageable,
+            @RequestParam(required = false) String query
+            ) {
+        Page<FullTextDTO> fullTexts = fullTextService.searchPaginated(pageable);
         return ResponseEntity.ok(fullTexts);
     }
 

@@ -2,12 +2,16 @@ package de.uniwue.dachs.fotolyrik_backend.service;
 
 import de.uniwue.dachs.fotolyrik_backend.DTO.FullTextDTO;
 import de.uniwue.dachs.fotolyrik_backend.DTO.FullTextSearchResult;
+import de.uniwue.dachs.fotolyrik_backend.DTO.PhotopoemDTO;
 import de.uniwue.dachs.fotolyrik_backend.model.FullText;
 import de.uniwue.dachs.fotolyrik_backend.model.Photopoem;
 import de.uniwue.dachs.fotolyrik_backend.repository.FullTextRepository;
+import de.uniwue.dachs.fotolyrik_backend.specification.PhotopoemSearchCriteria;
 import de.uniwue.dachs.fotolyrik_backend.utils.mapper.FullTextMapper;
 import de.uniwue.dachs.fotolyrik_backend.utils.mapper.PhotopoemMapper;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +44,18 @@ public class FullTextService {
                 .map(fullTextMapper::FulltextToFullTextDTO)
                 .sorted(Comparator.comparing(FullTextDTO::getId)).toList();
     }
+
+    /**
+     * Returns a paginated list of FullTexts matching the given criteria.
+     * @param pageable pagination and sorting parameters
+     * @return a {@link Page} of full {@link FullTextDTO} objects
+     */
+    public Page<FullTextDTO> searchPaginated( Pageable pageable) {
+        var fulltexts = fullTextRepository.findAll( pageable);
+        return fulltexts
+                .map(fullTextMapper::FulltextToFullTextDTO);
+    }
+
 
     /**
      * @param id ID of the {@link FullText} to be found
