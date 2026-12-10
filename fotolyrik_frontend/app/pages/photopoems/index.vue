@@ -91,7 +91,7 @@ useHead(() => ({
       anzuzeigen oder zu bearbeiten.
     </p>
     <div class="flex flex-row justify-between gap-2">
-      <CreateButton to="/places/create" />
+      <CreateButton to="/photopoems/create" />
       <div class="flex flex-row gap-2">
         <Select v-model="pageParameter.sort" :options="sortOptions" optionLabel="label" optionValue="value" class="h-9 items-center" />
         <Select v-model="pageParameter.size" :options="pageSizeOptions" optionLabel="label" optionValue="value" class="h-9 items-center" />
