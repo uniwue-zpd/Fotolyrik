@@ -24,8 +24,9 @@ const submit = async (formData: { query: string}) => {
 <template>
   <div class="flex flex-col gap-2">
     <h1 class="text-3xl text-primary outfit-headline font-bold">Volltextsuche</h1>
-    <p class="roboto-plain">Geben Sie bitte den Suchbegriff ein, um Fotogedichte zu finden</p>
+    <p class="roboto-plain">Suchen Sie nach Wörtern oder Wortteilen in allen Fotogedichten. Treffer werden direkt mit der umliegenden Textpassage angezeigt.</p>
     <UInput
+        class="max-w-140"
         icon="i-lucide-search"
         size="xl"
         variant="outline"
