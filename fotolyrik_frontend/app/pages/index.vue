@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CollectionOverview from "~/components/UI/homepage/CollectionOverview.vue";
 import PhotopoemCarousel from "~/components/UI/homepage/PhotopoemCarousel.vue";
+import Highlight from "~/components/UI/homepage/Highlight.vue";
 
 definePageMeta({
   flushFooter: true
@@ -13,9 +14,6 @@ useHead(() => ({
 const keywordApi = useKeyword();
 const { data: keywords } = await useAsyncData('keyword-list', keywordApi.fetchAll);
 const topics = computed(() => keywords.value?.slice(0, 20));
-
-import "maplibre-gl/dist/maplibre-gl.css"
-import Highlight from "~/components/UI/homepage/Highlight.vue";
 
 const topicResponsiveOptions = [
   { breakpoint: '1024px', numVisible: 3, numScroll: 1 },
