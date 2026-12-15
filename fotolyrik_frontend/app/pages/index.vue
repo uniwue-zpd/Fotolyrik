@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import CollectionOverview from "~/components/UI/homepage/CollectionOverview.vue";
 
+definePageMeta({
+  flushFooter: true
+});
+
 useHead(() => ({
   title: 'Fotolyrik - Startseite'
 }));
