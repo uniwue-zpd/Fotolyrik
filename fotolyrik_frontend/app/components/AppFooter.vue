@@ -20,7 +20,7 @@ function copy_to_clipboard(copy_item: string) {
           <div class="flex flex-col gap-2 text-base tracking-[0.03em]">
             <p class="text-xl md:text-[1.375rem] lg:text-2xl leading-[1.4] mb-1 outfit-headline">Fotolyrik</p>
             <NuxtLink to="/project" class="text-white">Projekt</NuxtLink>
-            <NuxtLink to="/collection" class="text-white">Sammlung</NuxtLink>
+            <NuxtLink to="/photopoems" class="text-white">Sammlung</NuxtLink>
             <NuxtLink to="/faq" class="text-white">FAQ</NuxtLink>
           </div>
           <div class="flex flex-col gap-2 text-base tracking-[0.03em]">
