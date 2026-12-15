@@ -74,7 +74,7 @@ const {data: highlight} = await usePhotopoem().getHighlight();
                     :to="`/photopoems/${ highlight.id }`"
                     class="averia-layout font-semibold text-sm text-[#F04E30] border-2 border-[#F04E30] p-1"
                 >
-                  Zum Gedicht
+                  zum Fotogedicht
                 </NuxtLink>
               </span>
           </div>
