@@ -34,6 +34,13 @@ const UniwuePreset = definePreset(Aura, {
 })
 
 export default defineNuxtConfig({
+  app: {
+    head: {
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/fl_favicon.png' },
+      ]
+    }
+  },
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
   runtimeConfig: {
