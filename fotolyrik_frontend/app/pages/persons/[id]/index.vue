@@ -47,6 +47,10 @@ const contributionsSummary = computed<PhotoPoemPublicationDateDTO[]>(() => {
     ...normalize(depictedOn.value, 'DEPICTED' as PersonRole)
   ];
 });
+
+// The plot is only useful if at least one contribution has a publication date
+const contributionsHavePubDates = computed(() => contributionsSummary.value.some(c => c.publicationDate));
+
 const map_ref = ref<InstanceType<typeof MultiPlaceMap> | null>(null);
 const show_map = ref<boolean>(true);
 
@@ -157,7 +161,7 @@ useHead(() => {
               </div>
             </div>
           </div>
-          <div v-if="contributionsSummary && contributionsSummary.length > 0" class="flex flex-col gap-2">
+          <div v-if="contributionsHavePubDates" class="flex flex-col gap-2">
             <Divider/>
             <h2 class="text-xl font-bold text-primary outfit-headline">Beiträge nach Veröffentlichungsdatum</h2>
             <PersonContributionsPlot :data="contributionsSummary"/>
