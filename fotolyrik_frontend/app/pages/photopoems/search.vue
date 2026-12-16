@@ -43,9 +43,13 @@ const submit = async () => {
 </script>
 
 <template>
+
   <div class="flex flex-col gap-2">
     <h1 class="text-3xl text-primary outfit-headline font-bold">Volltextsuche</h1>
     <p class="roboto-plain">Suchen Sie nach Wörtern oder Wortteilen in allen Fotogedichten. Treffer werden direkt mit der umliegenden Textpassage angezeigt.</p>
+  </div>
+  <div class=" flex justify-center mt-2" >
+  <div class="flex flex-col gap-2 max-w-140 ">
     <div class="flex flex-row justify-between gap-2">
       <CreateButton to="/photopoems/create" />
       <div class="flex flex-row gap-2">
@@ -99,5 +103,6 @@ const submit = async () => {
       </ContentCard>
     </div>
     <PageSelection :pageParameter :totalPages="5" />
+  </div>
   </div>
 </template>
