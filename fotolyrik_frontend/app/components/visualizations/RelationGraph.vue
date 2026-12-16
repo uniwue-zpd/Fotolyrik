@@ -13,6 +13,28 @@ const props = defineProps<{
 const svgRef = ref<SVGSVGElement | null>(null)
 let simulation: d3.Simulation<any, any> | null = null
 
+/** How many connection levels around the focused (red) node are drawn. */
+const maxDepth = ref(2)
+const depthOptions = [1, 2, 3]
+
+const width = 600
+const height = 500
+const cx = width / 2
+const cy = height / 2
+/** Ring radius per level: the first two levels get the most space. */
+const ringRadius = [0, 110, 200, 290]
+
+interface GraphNode {
+  id: number
+  name: string
+  isTarget: boolean
+  depth: number
+  x?: number
+  y?: number
+  fx?: number | null
+  fy?: number | null
+}
+
 function drawGraph() {
   if (!svgRef.value || !props.graph || !props.id || !props.graph.nodes[props.id]) return
 
@@ -22,15 +44,16 @@ function drawGraph() {
   const rawNodes = props.graph.nodes
   const rawEdges = props.graph.edges
 
-  const nodes = Object.entries(rawNodes).map(([nodeId, name]) => ({
+  const allNodes: GraphNode[] = Object.entries(rawNodes).map(([nodeId, name]) => ({
     id: Number(nodeId),
     name: name as string,
-    isTarget: false
+    isTarget: false,
+    depth: Infinity
   }))
 
   const nodeIds = new Set(Object.keys(rawNodes).map(Number))
 
-  const links: { source: number; target: number }[] = []
+  const allLinks: { source: number; target: number }[] = []
 
   if (props.otherTargets) {
     const targetNodeMap = new Map<number, number>()
@@ -43,14 +66,15 @@ function drawGraph() {
           ;(targetIds as number[]).forEach((t) => {
         if (!targetNodeMap.has(t)) {
           targetNodeMap.set(t, nextTargetNodeId++)
-          nodes.push({
+          allNodes.push({
             id: targetNodeMap.get(t)!,
             name: '',
-            isTarget: true
+            isTarget: true,
+            depth: Infinity
           })
         }
 
-        links.push({
+        allLinks.push({
           source: s,
           target: targetNodeMap.get(t)!
         })
@@ -63,39 +87,75 @@ function drawGraph() {
 
           ;(targetIds as number[]).forEach((t) => {
         if (nodeIds.has(t)) {
-          links.push({ source: s, target: t })
+          allLinks.push({ source: s, target: t })
         }
       })
     })
   }
 
-  let activeFocusId = props.id
+  // Connection level of every node, seen from the focused node (breadth-first search over undirected links)
+  const neighbours = new Map<number, number[]>()
+  allLinks.forEach(({ source, target }) => {
+    if (!neighbours.has(source)) neighbours.set(source, [])
+    if (!neighbours.has(target)) neighbours.set(target, [])
+    neighbours.get(source)!.push(target)
+    neighbours.get(target)!.push(source)
+  })
+  const depthById = new Map<number, number>([[props.id, 0]])
+  const queue = [props.id]
+  while (queue.length) {
+    const current = queue.shift()!
+    const depth = depthById.get(current)!
+    if (depth >= maxDepth.value) continue
+    for (const next of neighbours.get(current) ?? []) {
+      if (!depthById.has(next)) {
+        depthById.set(next, depth + 1)
+        queue.push(next)
+      }
+    }
+  }
 
-  const width = 600
-  const height = 400
+  // Only the neighbourhood of the focused node is drawn, laid out in rings around it
+  const nodes = allNodes.filter((n) => depthById.has(n.id))
+  nodes.forEach((n) => {
+    n.depth = depthById.get(n.id)!
+    const angle = Math.random() * 2 * Math.PI
+    n.x = cx + Math.cos(angle) * ringRadius[n.depth]!
+    n.y = cy + Math.sin(angle) * ringRadius[n.depth]!
+  })
+  const links = allLinks.filter((l) => depthById.has(l.source) && depthById.has(l.target))
+
+  const focusNode = nodes.find((n) => n.id === props.id)!
+  focusNode.fx = cx
+  focusNode.fy = cy
+
+  let activeFocusId = props.id
 
   const svg = d3.select(svgRef.value)
       .attr('viewBox', `0 0 ${width} ${height}`)
 
   const g = svg.append('g')
 
-  let isUserInteracting = false
-
   const zoom = d3.zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.1, 8])
       .on('zoom', (event) => {
         g.attr('transform', event.transform)
-        if (event.sourceEvent) {
-          isUserInteracting = true
-        }
       })
 
   svg.call(zoom as any)
 
+  // Start zoomed so that the outermost ring fits into the view
+  const outerRadius = ringRadius[maxDepth.value]! + 30
+  const initialScale = Math.min(1, (height / 2) / outerRadius)
+  svg.call(zoom.transform as any, d3.zoomIdentity.translate(cx, cy).scale(initialScale).translate(-cx, -cy))
+
   simulation = d3.forceSimulation(nodes as any)
-      .force('link', d3.forceLink(links).id((d: any) => d.id).distance(100))
-      .force('charge', d3.forceManyBody().strength(-20))
-      .force('center', d3.forceCenter(width / 2, height / 2))
+      .force('link', d3.forceLink(links).id((d: any) => d.id)
+          .distance((l: any) => 60 + 30 * Math.max(l.source.depth, l.target.depth))
+          .strength(0.3))
+      .force('charge', d3.forceManyBody().strength(-120))
+      .force('radial', d3.forceRadial((d: any) => ringRadius[d.depth]!, cx, cy).strength(0.8))
+      .force('collide', d3.forceCollide((d: any) => d.depth === 0 ? 26 : 16))
 
   const linkSelection = g.append('g')
       .attr('stroke', '#999')
@@ -112,7 +172,6 @@ function drawGraph() {
       .call(
           d3.drag<SVGGElement, any>()
               .on('start', (event, d) => {
-                isUserInteracting = true
                 if (!event.active) simulation?.alphaTarget(0.1).restart()
                 d.fx = d.x
                 d.fy = d.y
@@ -123,24 +182,33 @@ function drawGraph() {
               })
               .on('end', (event, d) => {
                 if (!event.active) simulation?.alphaTarget(0)
-                d.fx = null
-                d.fy = null
+                // The focused node stays where it was dropped, all others are released again
+                if (d.depth !== 0) {
+                  d.fx = null
+                  d.fy = null
+                }
               }) as any
       )
 
   nodeSelection.append('circle')
-      .attr('r', (d: any) => d.isTarget ? 8 : 12)
-      .attr('fill', (d: any) => {
+      .attr('r', (d: GraphNode) => d.isTarget ? 8 : (d.depth === 0 ? 16 : 12))
+      .attr('fill', (d: GraphNode) => {
         if (d.isTarget) return '#999'
-        return d.id === props.id ? '#e63946' : '#42b883'
+        return d.depth === 0 ? '#e63946' : '#42b883'
       })
+      .attr('stroke', (d: GraphNode) => d.depth === 0 ? 'white' : null)
+      .attr('stroke-width', (d: GraphNode) => d.depth === 0 ? 3 : null)
 
-  nodeSelection.append('text')
-      .text((d: any) => d.name)
-      .attr('x', 15)
+  const labelSelection = nodeSelection.append('text')
+      .text((d: GraphNode) => d.name)
+      .attr('x', (d: GraphNode) => d.depth === 0 ? 20 : 15)
       .attr('y', 4)
       .attr('font-size', '12px')
+      .attr('font-weight', (d: GraphNode) => d.depth === 0 ? 600 : null)
       .attr('fill', 'currentColor')
+
+  // The focused node is drawn last, so no other node or link covers it
+  nodeSelection.filter((d: GraphNode) => d.depth === 0).raise()
 
   function updateOpacity() {
     const activeNeighbors = new Set<number>([activeFocusId])
@@ -153,7 +221,11 @@ function drawGraph() {
       if (t === activeFocusId) activeNeighbors.add(s)
     })
 
-    nodeSelection.attr('opacity', (d: any) => activeNeighbors.has(d.id) ? 1 : 0.25)
+    nodeSelection.attr('opacity', (d: GraphNode) => activeNeighbors.has(d.id) ? 1 : 0.25)
+
+    // Names of the first level are always shown, further levels only around the hovered node
+    labelSelection.attr('display', (d: GraphNode) =>
+        d.depth <= 1 || activeNeighbors.has(d.id) ? null : 'none')
 
     linkSelection.attr('stroke-opacity', (d: any) => {
       const s = typeof d.source === 'object' ? d.source.id : d.source
@@ -162,20 +234,18 @@ function drawGraph() {
     })
   }
 
-  nodeSelection.on('mouseenter', (_, d: any) => {
+  nodeSelection.on('mouseenter', (_, d: GraphNode) => {
     if (d.isTarget) return
     activeFocusId = d.id
     updateOpacity()
   })
 
-  nodeSelection.on('click', (event: MouseEvent, d: any) => {
+  nodeSelection.on('click', (event: MouseEvent, d: GraphNode) => {
     if (d.isTarget || event.defaultPrevented) return
     navigateTo(`/${props.route}/${d.id}`)
   })
 
   updateOpacity()
-
-  const targetNode = nodes.find((n) => n.id === props.id)
 
   simulation.on('tick', () => {
     linkSelection
@@ -184,19 +254,11 @@ function drawGraph() {
         .attr('x2', (d: any) => d.target.x)
         .attr('y2', (d: any) => d.target.y)
 
-    nodeSelection.attr('transform', (d: any) => `translate(${d.x},${d.y})`)
-
-    if (targetNode && !isUserInteracting && (targetNode as any).x !== undefined) {
-      const transform = d3.zoomIdentity
-          .translate(width / 2, height / 2)
-          .translate(-(targetNode as any).x, -(targetNode as any).y)
-
-      svg.call(zoom.transform as any, transform)
-    }
+    nodeSelection.attr('transform', (d: GraphNode) => `translate(${d.x},${d.y})`)
   })
 }
 
-watch([() => props.graph, () => props.id, () => props.otherTargets, svgRef], () => {
+watch([() => props.graph, () => props.id, () => props.otherTargets, maxDepth, svgRef], () => {
   drawGraph()
 }, { flush: 'post' })
 
@@ -208,7 +270,23 @@ onUnmounted(() => {
 <template>
   <div v-if="props.id && props.graph?.nodes && props.graph.nodes[props.id] !== undefined">
     <Divider />
-    <h2 class="text-xl font-bold text-primary outfit-headline">{{props.heading}}</h2>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xl font-bold text-primary outfit-headline">{{props.heading}}</h2>
+      <div class="flex items-center gap-2 text-sm roboto-plain">
+        <span>Verbindungstiefe</span>
+        <UFieldGroup size="xs">
+          <UButton
+              v-for="depth in depthOptions"
+              :key="depth"
+              :label="String(depth)"
+              :variant="maxDepth === depth ? 'solid' : 'outline'"
+              color="primary"
+              :aria-pressed="maxDepth === depth"
+              @click="maxDepth = depth"
+          />
+        </UFieldGroup>
+      </div>
+    </div>
     <svg ref="svgRef" class="w-full h-auto max-h-[500px] cursor-grab active:cursor-grabbing"></svg>
   </div>
 </template>
