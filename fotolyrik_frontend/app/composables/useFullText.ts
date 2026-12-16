@@ -42,7 +42,7 @@ export const useFullText = () => {
     }
     /** Paginated view: page of  FullText DTOs. All filters are optional. */
     function fetchPaginated(params: FullTextPageable) {
-        return $fetch<Page<FullTextDTO>>('/api/fulltexts', {
+        return $fetch<Page<FullTextSearchResult>>('/api/fulltexts', {
             query: { ...cleanQuery(params), view: 'paginated' }
         });
     }

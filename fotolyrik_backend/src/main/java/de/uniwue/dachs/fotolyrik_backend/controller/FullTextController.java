@@ -20,11 +20,11 @@ public class FullTextController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<FullTextDTO>> getPaginatedFullTexts(
+    public ResponseEntity<Page<FullTextSearchResult>> getPaginatedFullTexts(
             Pageable pageable,
-            @RequestParam(required = false) String query
+            @RequestParam String query
             ) {
-        Page<FullTextDTO> fullTexts = fullTextService.searchPaginated(pageable);
+        Page<FullTextSearchResult> fullTexts = fullTextService.searchPaginated(pageable, query);
         return ResponseEntity.ok(fullTexts);
     }
 

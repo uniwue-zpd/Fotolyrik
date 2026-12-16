@@ -44,7 +44,7 @@ export interface FullTextSearchResult {
     queryResult: string;
 }
 export interface FullTextPageable extends Pageable {
-    keyword?: string;
+    query?: string;
 }
 
 export interface GeneralSearchResult {

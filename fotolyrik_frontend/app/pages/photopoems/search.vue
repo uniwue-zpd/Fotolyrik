@@ -13,7 +13,10 @@ const initialPageParameter: FullTextPageable = {
 };
 
 const query = ref('')
-const pageParameter = reactive<FullTextPageable>({ ...initialPageParameter, keyword: query.value });
+const pageParameter = reactive<FullTextPageable>({
+  ...initialPageParameter,
+  query: query.value,
+});
 
 const fullTextApi = useFullText();
 
@@ -22,7 +25,7 @@ const fullTextApi = useFullText();
    pending: isLoading,
    error: hasError,
    refresh
- } = useAsyncData<Page<FullTextDTO>>(
+ } = useAsyncData<Page<FullTextSearchResult>>(
      "full-texts-paginated",
      () => fullTextApi.fetchPaginated({ ...pageParameter})
  );
@@ -38,6 +41,7 @@ const pageSizeOptions = ref([
 
 
 const submit = async () => {
+  pageParameter.query = query.value;
   await refresh();
 };
 </script>
@@ -49,7 +53,7 @@ const submit = async () => {
     <p class="roboto-plain">Suchen Sie nach Wörtern oder Wortteilen in allen Fotogedichten. Treffer werden direkt mit der umliegenden Textpassage angezeigt.</p>
   </div>
   <div class=" flex justify-center mt-2" >
-  <div class="flex flex-col gap-2 max-w-140 ">
+  <div class="flex flex-col gap-2 w-140">
     <div class="flex flex-row justify-between gap-2">
       <CreateButton to="/photopoems/create" />
       <div class="flex flex-row gap-2">
@@ -88,21 +92,23 @@ const submit = async () => {
             @click="query = ''"
         />
       </template>
+
+      {{console.log(fullTexts)}}
     </UInput>
     <div v-if="!isLoading" class="flex gap-2 flex-col">
-      <ContentCard v-for="(fulltext, index) in fullTexts?.content" :key="fulltext.photopoem.id"
-                   :headerLink="`/photopoems/${fulltext.photopoem.id}`" >
+      <ContentCard v-for="(fulltext, index) in fullTexts?.content" :key="fulltext.photopoemId"
+                   :headerLink="`/photopoems/${fulltext.photopoemId}`" >
         <template #header>
-          {{ fulltext.photopoem.title || fulltext.photopoem.altTitle || "Unbenanntes Fotogedicht" }}
+          {{ fulltext.photopoemTitle  || "Unbenanntes Fotogedicht" }}
         </template>
         <template #subContent>
-          <div v-if="fulltext.fullText" class="">
-            <div class="gap-2" v-html=" fulltext.fullText"></div>
+          <div v-if="fulltext.queryResult" class="">
+            <div class="gap-2" v-html=" fulltext.queryResult"></div>
           </div>
         </template>
       </ContentCard>
     </div>
-    <PageSelection :pageParameter :totalPages="5" />
+    <PageSelection :pageParameter :totalPages="fullTexts?.totalPages" />
   </div>
   </div>
 </template>

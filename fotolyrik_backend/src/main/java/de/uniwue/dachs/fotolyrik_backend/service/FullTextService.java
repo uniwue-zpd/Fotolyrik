@@ -48,12 +48,17 @@ public class FullTextService {
     /**
      * Returns a paginated list of FullTexts matching the given criteria.
      * @param pageable pagination and sorting parameters
-     * @return a {@link Page} of full {@link FullTextDTO} objects
+     * @param query the requested query to be found in the fulltexts
+     * @return a {@link Page} of full {@link FullTextSearchResult} objects
      */
-    public Page<FullTextDTO> searchPaginated( Pageable pageable) {
-        var fulltexts = fullTextRepository.findAll( pageable);
-        return fulltexts
-                .map(fullTextMapper::FulltextToFullTextDTO);
+    public Page<FullTextSearchResult> searchPaginated( Pageable pageable, String query) {
+        if (query == null || query.isBlank()) {
+            return Page.empty();
+        }
+        String sanitized_query = query
+                .replaceAll(HTML_TAG_PATTERN.pattern(), "")
+                .replaceAll(SPECIAL_CHAR_PATTERN.pattern(), "");
+        return fullTextRepository.searchFulltextPaginated(sanitized_query, pageable);
     }
 
 
