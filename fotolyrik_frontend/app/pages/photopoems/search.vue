@@ -61,39 +61,25 @@ watch(pageParameter, () => refresh(), { deep: true });
       </div>
     </div>
     <UInput
+        v-model="query"
         icon="i-lucide-search"
-        size="xl"
-        variant="outline"
         placeholder="Die Sonne tönt nach alter Wiese..."
+        size="lg"
+        autofocus
+        class="w-full"
         @keydown.enter="submit()"
-        :ui="{
-          base: 'rounded-full ps-12',
-          trailing: 'pe-1' ,
-          leading: 'bg-primary rounded-full text-white aspect-square justify-end'
-        }"
-        v-model="query">
-      <template #leading>
-        <UButton
-            class="text-white"
-            variant="link"
-            size="xl"
-            icon="i-lucide-search"
-            aria-label="Search Button"
-            @click="submit()"
-        />
-      </template>
-      <template v-if="query?.length" #trailing>
+    >
+      <template v-if="query" #trailing>
         <UButton
             color="neutral"
             variant="link"
             size="sm"
-            icon="i-lucide-circle-x"
-            aria-label="Clear input"
+            icon="i-lucide-x"
+            aria-label="Suche leeren"
+            class="cursor-pointer"
             @click="query = ''"
         />
       </template>
-
-      {{console.log(fullTexts)}}
     </UInput>
     <div v-if="!isLoading" class="flex gap-2 flex-col">
       <ContentCard v-for="(fulltext, index) in fullTexts?.content" :key="fulltext.photopoemId"
