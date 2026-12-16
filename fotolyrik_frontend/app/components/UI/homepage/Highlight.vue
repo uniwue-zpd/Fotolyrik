@@ -80,7 +80,7 @@ const {data: highlight} = await usePhotopoem().getHighlight();
           </div>
         </div>
         <div class="md:basis-2/5 flex flex-row justify-center items-center">
-          <Icon name="i-material-symbols-menu-book-outline" class="text-9xl"/>
+          <UIcon name="i-lucide-book-open-text" class="size-32 text-primary"/>
         </div>
       </div>
     </div>
