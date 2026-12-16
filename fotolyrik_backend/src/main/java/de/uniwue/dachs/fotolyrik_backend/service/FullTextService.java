@@ -11,6 +11,7 @@ import de.uniwue.dachs.fotolyrik_backend.utils.mapper.FullTextMapper;
 import de.uniwue.dachs.fotolyrik_backend.utils.mapper.PhotopoemMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,10 +56,14 @@ public class FullTextService {
         if (query == null || query.isBlank()) {
             return Page.empty();
         }
+        Pageable unsortedPageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize()
+        );
         String sanitized_query = query
                 .replaceAll(HTML_TAG_PATTERN.pattern(), "")
                 .replaceAll(SPECIAL_CHAR_PATTERN.pattern(), "");
-        return fullTextRepository.searchFulltextPaginated(sanitized_query, pageable);
+        return fullTextRepository.searchFullTextPaginated(sanitized_query, unsortedPageable);
     }
 
 

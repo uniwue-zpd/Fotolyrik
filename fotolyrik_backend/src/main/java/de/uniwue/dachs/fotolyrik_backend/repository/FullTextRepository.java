@@ -49,6 +49,9 @@ WHERE ft.full_text_vector @@ websearch_to_tsquery('german', :query)""", nativeQu
         FROM full_text ft
         JOIN photopoem p ON ft.photopoem_id = p.id
         WHERE ft.full_text_vector @@ websearch_to_tsquery('german', :query)
+        ORDER BY
+            ts_rank(ft.full_text_vector, websearch_to_tsquery('german', :query)) DESC,
+            ft.photopoem_id ASC
         """,
             countQuery = """
         SELECT COUNT(*)
@@ -58,7 +61,7 @@ WHERE ft.full_text_vector @@ websearch_to_tsquery('german', :query)""", nativeQu
         """,
             nativeQuery = true
     )
-    Page<FullTextSearchResult> searchFulltextPaginated(
+    Page<FullTextSearchResult> searchFullTextPaginated(
             @Param("query") String query,
             Pageable pageable
     );

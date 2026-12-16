@@ -9,7 +9,6 @@ import PageSelection from "~/components/UI/buttons/PageSelection.vue";
 const initialPageParameter: FullTextPageable = {
   page: 0,
   size: 10,
-  sort: 'id,asc'
 };
 
 const query = ref('')
@@ -87,8 +86,7 @@ watch(pageParameter, () => refresh(), { deep: true });
         <template #header>
           {{ fulltext.photopoemTitle  || "Unbenanntes Fotogedicht" }}
         </template>
-        <template #subContent>
-          <div v-if="fulltext.queryResult" class="">
+        <template #subContent> <div v-if="fulltext.queryResult" class="">
             <div class="gap-2" v-html=" fulltext.queryResult"></div>
           </div>
         </template>
