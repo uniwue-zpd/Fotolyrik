@@ -5,7 +5,7 @@ import type { NavigationMenuItem } from '@nuxt/ui';
 const collectionChildren: NavigationMenuItem[] = [
   { label: 'Fotogedichte', to: '/photopoems', icon: 'i-lucide-images' },
   { label: 'Publikationsmedien', to: '/publication_media', icon: 'i-lucide-newspaper' },
-  { label: 'Menschen', to: '/persons', icon: 'i-lucide-users' },
+  { label: 'Personen', to: '/persons', icon: 'i-lucide-users' },
   { label: 'Schlagwörter', to: '/keywords', icon: 'i-lucide-tags' },
   { label: 'Orte', to: '/places', icon: 'i-lucide-map-pin' },
 ];
