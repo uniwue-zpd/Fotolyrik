@@ -67,7 +67,7 @@ export interface PersonDTO extends Auditable {
     lastName: string | null;
     studioName: string | null;
     fullName: string | null;
-    pseudonyms: [string] | [];
+    pseudonyms: string[] | [];
     birthYear: number | null;
     deathYear: number | null;
     sex: "weiblich" | "männlich" | null;
@@ -264,7 +264,23 @@ export interface KeywordPageable extends Pageable {
     'gnd-id'?: string;
 }
 
+/**
+ * This interface represents a suggestion object for a GND entry.
+ * @param gndId - The unique identifier for the GND entry.
+ * @param preferredName - The preferred name associated with the GND entry.
+ * @param exactMatch - A boolean indicating whether the suggestion is an exact match.
+ */
+export interface GndSuggestionDTO {
+    gndId: string;
+    preferredName: string;
+    exactMatch: boolean;
+}
+
 export interface PlacePageable extends Pageable {
+    name?: string;
+}
+
+export interface PublisherPageable extends Pageable {
     name?: string;
 }
 
