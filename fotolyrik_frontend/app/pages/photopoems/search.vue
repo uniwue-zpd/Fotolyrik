@@ -42,8 +42,8 @@ const pageSizeOptions = ref([
 
 const submit = async () => {
   pageParameter.query = query.value;
-  await refresh();
 };
+watch(pageParameter, () => refresh(), { deep: true });
 </script>
 
 <template>
