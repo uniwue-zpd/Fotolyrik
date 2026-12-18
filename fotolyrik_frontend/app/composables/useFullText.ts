@@ -29,11 +29,6 @@ export const useFullText = () => {
         });
     }
 
-    function searchFullTexts(query: string) {
-        if (!query || query.trim() === '') return Promise.resolve([]);
-        return $fetch<FullTextSearchResult[]>(`/api/fulltexts/search?query=${encodeURIComponent(query)}`);
-    }
-
     /** Removes undefined, null and empty-string values so they are not sent as query parameters. */
     function cleanQuery(params: Record<string, any>) {
         return Object.fromEntries(
@@ -42,7 +37,7 @@ export const useFullText = () => {
     }
     /** Paginated view: page of  FullText DTOs. All filters are optional. */
     function fetchPaginated(params: FullTextPageable) {
-        return $fetch<Page<FullTextSearchResult>>('/api/fulltexts', {
+        return $fetch<Page<FullTextSearchResult>>('/api/fulltexts/search', {
             query: { ...cleanQuery(params), view: 'paginated' }
         });
     }
@@ -53,7 +48,6 @@ export const useFullText = () => {
         create,
         update,
         deleteById,
-        searchFullTexts,
         fetchPaginated
     };
 };

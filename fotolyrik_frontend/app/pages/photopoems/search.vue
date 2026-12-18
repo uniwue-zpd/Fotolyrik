@@ -53,8 +53,7 @@ watch(pageParameter, () => refresh(), { deep: true });
   </div>
   <div class=" flex justify-center mt-2" >
   <div class="flex flex-col gap-2 w-140">
-    <div class="flex flex-row justify-between gap-2">
-      <CreateButton to="/photopoems/create" />
+    <div class="flex flex-row justify-end gap-2">
       <div class="flex flex-row gap-2">
         <Select v-model="pageParameter.size" :options="pageSizeOptions" optionLabel="label" optionValue="value" class="h-9 items-center" />
       </div>

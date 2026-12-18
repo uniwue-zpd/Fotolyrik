@@ -19,7 +19,14 @@ public class FullTextController {
         this.fullTextService = fullTextService;
     }
 
+
     @GetMapping
+    public ResponseEntity<List<FullTextDTO>> getFullTexts() {
+        List<FullTextDTO> fullTexts = fullTextService.getAllFullTexts();
+        return ResponseEntity.ok(fullTexts);
+    }
+
+    @GetMapping("/search")
     public ResponseEntity<Page<FullTextSearchResult>> getPaginatedFullTexts(
             Pageable pageable,
             @RequestParam String query
@@ -59,11 +66,5 @@ public class FullTextController {
         } catch (Exception e) {
             return ResponseEntity.status(404).build();
         }
-    }
-
-    @GetMapping("/search")
-    public ResponseEntity<List<FullTextSearchResult>> searchFullText(@RequestParam String query) {
-        List<FullTextSearchResult> results = fullTextService.searchFullText(query);
-        return ResponseEntity.ok(results);
     }
 }
