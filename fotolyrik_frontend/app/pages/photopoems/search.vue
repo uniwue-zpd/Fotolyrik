@@ -26,7 +26,8 @@ const fullTextApi = useFullText();
    refresh
  } = useAsyncData<Page<FullTextSearchResult>>(
      "full-texts-paginated",
-     () => fullTextApi.fetchPaginated({ ...pageParameter})
+     () => fullTextApi.fetchPaginated({ ...pageParameter}),
+     {immediate: false}
  );
 
 
@@ -79,17 +80,33 @@ watch(pageParameter, () => refresh(), { deep: true });
         />
       </template>
     </UInput>
-    <div v-if="!isLoading" class="flex gap-2 flex-col">
-      <ContentCard v-for="(fulltext, index) in fullTexts?.content" :key="fulltext.photopoemId"
-                   :headerLink="`/photopoems/${fulltext.photopoemId}`" >
-        <template #header>
-          {{ fulltext.photopoemTitle  || "Unbenanntes Fotogedicht" }}
-        </template>
-        <template #subContent> <div v-if="fulltext.queryResult" class="">
-            <div class="gap-2" v-html=" fulltext.queryResult"></div>
-          </div>
-        </template>
-      </ContentCard>
+    <div class="flex flex-col gap-2">
+      <div class="flex gap-2">
+      <h2 class="font-bold">Treffer</h2>
+       <span class="border-solid" > {{fullTexts?.content.length || 0}}</span>
+      </div>
+      <div v-if="!isLoading && fullTexts && fullTexts?.content.length >0" class="flex gap-2 flex-col">
+        <ContentCard v-for="(fulltext, index) in fullTexts?.content" :key="fulltext.photopoemId"
+                     :headerLink="`/photopoems/${fulltext.photopoemId}`" >
+          <template #header>
+            {{ fulltext.photopoemTitle  || "Unbenanntes Fotogedicht" }}
+          </template>
+          <template #subContent> <div v-if="fulltext.queryResult" class="">
+              <div class="gap-2" v-html=" fulltext.queryResult"></div>
+            </div>
+          </template>
+        </ContentCard>
+      </div>
+      <div v-else-if="hasError">
+        Bei der Suche ist ein Fehler aufgetreten.
+      </div>
+      <div v-else-if="fullTexts?.content.length ==0">
+        Keine Ergebnisse gefunden.
+      </div>
+      <div v-else>
+        Geben Sie einen Suchbegriff ein, um Einträge zu durchsuchen.
+      </div>
+
     </div>
     <PageSelection :pageParameter :totalPages="fullTexts?.totalPages" />
   </div>
